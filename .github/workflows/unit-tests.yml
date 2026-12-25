@@ -1,0 +1,38 @@
+name: JVM Unit Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dev'
+    paths-ignore:
+      - 'README.md'
+      - 'fastlane/**'
+      - 'asset/**'
+      - '.github/**/*.md'
+  pull_request:
+    branches: [ dev ]
+    paths-ignore:
+      - 'README.md'
+      - 'fastlane/**'
+      - 'asset/**'
+      - '.github/**/*.md'
+
+jobs:
+  jvm-unit-tests:
+    name: Run JVM unit tests across all modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: 'microsoft'
+          cache: 'gradle'
+
+      - name: Run JVM unit tests
+        run: ./gradlew jvmTest :media-jvm:test --continue --no-configuration-cache
