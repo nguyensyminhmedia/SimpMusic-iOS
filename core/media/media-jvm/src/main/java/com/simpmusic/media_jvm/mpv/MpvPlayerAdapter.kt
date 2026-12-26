@@ -2299,7 +2299,17 @@ class MpvPlayerAdapter(
                                         secondaryPlayer?.release()
                                         secondaryPlayer = null
                                         setCrossfading(false)
-                                        seekTo(nextIndex, 0)
+                                        val outgoingAlive =
+                                            currentPlayer != null && internalState == InternalState.PLAYING
+                                        if (manualDurationMs == null && outgoingAlive) {
+                                            lastBlockedCrossfadeIndex = nextIndex
+                                            Logger.w(
+                                                TAG,
+                                                "Keeping current track playing after secondary crossfade error for $nextVideoId",
+                                            )
+                                        } else {
+                                            seekTo(nextIndex, 0)
+                                        }
                                     }
                                 }
                             },
@@ -2314,6 +2324,18 @@ class MpvPlayerAdapter(
 
                     if (nextPlayer == null) {
                         setCrossfading(false)
+                        val outgoingAlive =
+                            currentPlayer != null && internalState == InternalState.PLAYING
+                        if (manualDurationMs == null && outgoingAlive) {
+                            // Never cut off a currently playing track because the next track failed
+                            // to extract during automatic crossfade. Let it finish naturally.
+                            lastBlockedCrossfadeIndex = nextIndex
+                            Logger.w(
+                                TAG,
+                                "Crossfade skipped for $nextVideoId (URL extract failed); keeping current track playing",
+                            )
+                            return@launch
+                        }
                         seekTo(nextIndex, 0)
                         return@launch
                     }
