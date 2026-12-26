@@ -396,6 +396,25 @@ class MpvPlayerAdapter(
                     cachedIsLoading = false
                 }
 
+                InternalState.ERROR, InternalState.IDLE -> {
+                    if (localCurrentMediaItemIndex in playlist.indices) {
+                        val retryItem = playlist[localCurrentMediaItemIndex]
+                        Logger.i(TAG, "Play: recovering from $internalState by retrying track ${retryItem.mediaId}")
+                        internalPlayWhenReady = true
+                        withContext(Dispatchers.IO) {
+                            streamRepository.invalidateFormat(retryItem.mediaId)
+                            streamRepository.invalidateFormat("${MERGING_DATA_TYPE.VIDEO}${retryItem.mediaId}")
+                        }
+                        loadAndPlayTrackInternal(
+                            index = localCurrentMediaItemIndex,
+                            startPositionMs = cachedPosition.coerceAtLeast(0L),
+                            shouldPlay = true,
+                        )
+                    } else {
+                        Logger.w(TAG, "Play: Called in invalid state: $internalState (no active track)")
+                    }
+                }
+
                 else -> {
                     Logger.w(TAG, "Play: Called in invalid state: $internalState")
                 }
@@ -1750,6 +1769,7 @@ class MpvPlayerAdapter(
                                     streamRepository.invalidateFormat(videoId)
                                     streamRepository.invalidateFormat("${MERGING_DATA_TYPE.VIDEO}$videoId")
                                 }
+                                delay(350L)
                                 source = withContext(Dispatchers.IO) { extractPlayableUrl(mediaItem) }
                             }
                             if (source == null || source.url.isEmpty()) {

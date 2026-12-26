@@ -2134,6 +2134,17 @@ class SharedViewModel(
             }?.takeIf { !it.lines.isNullOrEmpty() }
         Logger.d(tag, "Lyrics from ${source.id} for ${song.videoId}: ${lyrics?.syncType}")
         if (lyrics == null || lyrics.isDeleted(song.videoId, source.provider)) return null
+        val isSynced = lyrics.syncType != null && lyrics.syncType != "UNSYNCED"
+        if (isSynced && duration > 30) {
+            val lastLineMs = lyrics.lines?.lastOrNull()?.startTimeMs?.toLongOrNull()
+            if (lastLineMs != null && lastLineMs > (duration + 20) * 1000L) {
+                Logger.w(
+                    tag,
+                    "Lyrics from ${source.id} for '${song.title}' run past track duration (${lastLineMs / 1000}s > ${duration}s) — skipping mismatched timing",
+                )
+                return null
+            }
+        }
         val languageMatch = !expectsVietnamese || containsVietnameseLyrics(lyrics.lines)
         if (!languageMatch) {
             Logger.w(tag, "Lyrics from ${source.id} for '${song.title}' lack Vietnamese text — demoting")

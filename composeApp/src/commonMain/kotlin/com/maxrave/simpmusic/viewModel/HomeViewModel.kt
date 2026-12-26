@@ -192,11 +192,19 @@ class HomeViewModel(
                 }
             }
         }
-        // Keep Desktop YouTube session fresh across Chrome's ~15-minute RotateCookies cycle.
+        // Keep Desktop YouTube session fresh across Chrome's ~15-minute RotateCookies cycle:
+        // check immediately at launch too so stale cookies rotate silently without logging out/in.
         viewModelScope.launch {
+            runCatching { ensureFreshYouTubeSession(forceCheck = true) }
+            if (!_youTubeSessionExpired.value && _homeItemList.value.isEmpty() && !_offlineOnly.value) {
+                getHomeItemList(params.value)
+            }
             while (true) {
-                delay(12 * 60_000L)
+                delay(10 * 60_000L)
                 runCatching { ensureFreshYouTubeSession(forceCheck = true) }
+                if (!_youTubeSessionExpired.value && _homeItemList.value.isEmpty() && !_offlineOnly.value) {
+                    getHomeItemList(params.value)
+                }
             }
         }
         // A page arrives without what was blocked before it; this takes out what is blocked while it is up.
